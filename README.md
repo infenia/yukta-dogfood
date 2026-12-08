@@ -149,7 +149,7 @@ stops a teammate from completing a task while `yk check --no-heal` fails ([Agent
 | `yk report [file [--yes]]`, `yk report scan\|on\|off\|status`            | failures captured (a non-success RESULT, a yk crash) and filed as GitHub issues once you approve it   |
 | `yk bench [--runs N] [--max-ratio R] [--check] [gradle args]`            | the same Gradle work direct and through yk: `BENCH direct=.. yk=.. ratio=.. overhead=..`              |
 
-`yk bench` takes the median of N runs after a warm-up and exits 1 above R (default 1.5) and +3 s. Measured: `:plugin-api:compileJava` 1.68 s direct,
+`yk bench` takes the median of N runs after a warm-up and exits 1 above R (default 1.5) and +3 s. Measured: `:plugin-spi:compileJava` (then `:plugin-api`) 1.68 s direct,
 2.05 s through `yk gradle` (ratio 1.22). `--check` compares `yk check --no-heal` with one direct run of the plan's tasks: 7.9 s against 25.3 s
 (3.2x) for the staged chain, which the fast path (#1223) is for. `durations.tsv` keeps milliseconds.
 

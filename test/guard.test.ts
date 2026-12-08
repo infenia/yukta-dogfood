@@ -36,6 +36,7 @@ function fake(handler: (s: Seen) => Response | undefined = () => undefined) {
         body: await req.text(),
         auth: req.headers.get('authorization'),
       }
+      if (s.path === '/api/v1/meta') return new Response('', { status: 404 }) // an older server
       seen.push(s)
       return handler(s) ?? Response.json({ data: { token: 'yag_x' } }, { status: 200 })
     },

@@ -475,7 +475,7 @@ async function cmdStats(argv: string[]): Promise<number> {
 }
 
 /** yk bench [--runs N] [--max-ratio R] [--check] [gradle args...]: the same Gradle work run directly and through yk, wall times (median of N, after one warm-up
- * of each) and their ratio. Default task: :plugin-api:compileJava (up to date: start-up and loop overhead only). --check: all the Gradle tasks of the plan in
+ * of each) and their ratio. Default task: :plugin-spi:compileJava (up to date: start-up and loop overhead only). --check: all the Gradle tasks of the plan in
  * one direct invocation against `yk check --no-heal`. Exit 1 when yk is slower than R times direct (default 1.5) and by more than 3 s. */
 async function cmdBench(argv: string[]): Promise<number> {
   let runs = 3,
@@ -513,7 +513,7 @@ async function cmdBench(argv: string[]): Promise<number> {
     via = [process.execPath, YK, 'check', '--no-heal']
     console.error(`bench: yk check --no-heal against one direct Gradle run of: ${tasks.join(' ')}`)
   } else {
-    const a = args.length ? args : [':plugin-api:compileJava']
+    const a = args.length ? args : [':plugin-spi:compileJava']
     direct = ['bash', '-c', `cd '${root}' && ./gradlew ${a.map((x) => shq(x) + ' ').join('')}-q --console=plain`]
     via = [process.execPath, YK, 'gradle', ...a]
     console.error(`bench: yk gradle ${a.join(' ')} against ./gradlew ${a.join(' ')}`)

@@ -18,7 +18,6 @@ import {
   findCli,
   healRecords,
   healedStages,
-  http,
   isFile,
   join,
   keyHeader,
@@ -26,6 +25,7 @@ import {
   nodeStage,
   notifySession,
   notifyText,
+  oldStatuses,
   readFileSync,
   recordRun,
   run,
@@ -36,6 +36,7 @@ import {
   text,
   tryJson,
   writeFileSync,
+  yukta,
 } from './lib.ts'
 import { recordFailure } from './failures.ts'
 import { costByRole } from './ticket/lib.ts'
@@ -49,7 +50,7 @@ const lines = (s: string): string[] => (s.length ? s.replace(/\n$/, '').split('\
 
 /** A call to the server with the key; the unwrapped data, or dies with the server's message. */
 export async function api(method: string, path: string, o: { notFoundOk?: boolean } = {}): Promise<Json> {
-  const r = await http(method, `${process.env.YUKTA_SERVER_URL ?? DEV_URL}${path}`, {
+  const r = await yukta(method, process.env.YUKTA_SERVER_URL ?? DEV_URL, path, {
     headers: process.env.YUKTA_TOKEN ? { 'X-API-Key': process.env.YUKTA_TOKEN } : {},
     timeoutMs: 30000,
   })
@@ -233,7 +234,7 @@ export async function cmdAnswer(verb: string, argv: string[]): Promise<number> {
     )
     if (open.length === 1) {
       const r = open[0]!
-      const res = await http('POST', `${process.env.YUKTA_SERVER_URL ?? DEV_URL}/api/executions/${r.executionId}/inputs/${r.id}/answer`, {
+      const res = await yukta('POST', process.env.YUKTA_SERVER_URL ?? DEV_URL, `/api/executions/${r.executionId}/inputs/${r.id}/answer`, {
         headers: { 'Content-Type': 'application/json', ...(process.env.YUKTA_TOKEN ? { 'X-API-Key': process.env.YUKTA_TOKEN } : {}) },
         body: JSON.stringify({ decision, ...(data ? (r.kind === 'TEXT' ? { text: data } : { rationale: data }) : {}) }),
       })
@@ -276,7 +277,7 @@ export async function refreshActivity(): Promise<void> {
 
 /** The progress of an execution as JSON (the CLI's workflow status). */
 export function progressOf(session: string, exec: string): Json {
-  const d = cliJson(['workflow', 'status', session, exec]).data
+  const d = oldStatuses(cliJson(['workflow', 'status', session, exec]).data)
   return d
 }
 
@@ -498,7 +499,7 @@ export async function cmdWatch(session: string, target: string, mode = ''): Prom
     })
     procs.push(
       eachLine(p, (l) => {
-        const m = /^NODE (([a-z_]+|verify)(\.heal)?) SUCCESS$/.exec(l)
+        const m = /^NODE (([a-z_]+|verify)(\.heal)?) (?:SUCCESS|SUCCEEDED)$/.exec(l)
         if (m && !/^NODE (trigger|done) /.test(l)) out(`STAGE ${m[1]} finished`)
       }),
     )
@@ -514,7 +515,7 @@ export async function cmdWatch(session: string, target: string, mode = ''): Prom
   procs.push(
     eachLine(w as never, (l) => {
       // the engine's own end state says the workflow ran to its end, not that the check passed: the RESULT line below is the verdict
-      if (!quiet || !NOISE.test(l)) out(l.replace(/^WORKFLOW SUCCESS\b/, 'WORKFLOW ENDED'))
+      if (!quiet || !NOISE.test(l)) out(l.replace(/^WORKFLOW (SUCCESS|SUCCEEDED)\b/, 'WORKFLOW ENDED'))
     }),
   )
   await Promise.all(procs)

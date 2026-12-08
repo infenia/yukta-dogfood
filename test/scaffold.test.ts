@@ -42,6 +42,7 @@ test('the generated files carry the licence header and the engine type', () => {
   }
   const factory = Object.entries(all).find(([p]) => p.endsWith('MyAgentEngineFactory.java'))![1]
   expect(factory).toContain('ENGINE_TYPE = "my-agent"')
+  expect(Object.values(all).join()).toContain('public SupervisorEngineFactory myAgentEngineFactory()')
   expect(factory).toContain('package com.infenia.yukta.supervisor.myagent;')
 })
 

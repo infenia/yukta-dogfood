@@ -6,7 +6,7 @@
 // the 5 s the server waits (on a timeout everything but a stop is refused), so `yk` starts the loop first and waits for `guard.ready` (server.ts).
 import { appendFileSync } from 'node:fs'
 import { DEV_HOME, DEV_URL, join, mkdirp, sleep, text, tryJson } from './base.ts'
-import { checkSession, http, keyHeader } from './client.ts'
+import { checkSession, http, keyHeader, yukta } from './client.ts'
 
 export const GUARD = 'dogfood-resource-guard'
 /** The ticket-advice supervisor of earlier versions; saveGuard deletes it where it is still installed. */
@@ -25,7 +25,7 @@ export const runTargets = (s = checkSession()): string[] =>
   [...new Set([...Object.keys(workflows('session.json')), ...Object.keys(workflows('ticket-session.json'))])].map((w) => `run:${s}/${w}`)
 
 const admin = (base: string, method: string, path: string, body?: unknown) =>
-  http(method, base + path, {
+  yukta(method, base, path, {
     headers: { ...keyHeader(), ...JSON_H },
     body: body === undefined ? undefined : JSON.stringify(body),
     timeoutMs: 20000,
@@ -49,8 +49,10 @@ const canon = (v: unknown): string =>
   )
 /** Whether the server built from origin/main knows the supervisor setting `onReviewTimeout` (a setting it does not know makes it refuse the save). */
 export const lenientSupported = (): boolean =>
-  text(join(DEV_HOME, 'main/plugin-api/src/main/java/com/infenia/yukta/plugin/control/SupervisorCapabilities.java')).includes(
-    'ON_REVIEW_TIMEOUT',
+  ['plugin-spi', 'plugin-api'].some((m) =>
+    text(join(DEV_HOME, `main/${m}/src/main/java/com/infenia/yukta/plugin/control/SupervisorCapabilities.java`)).includes(
+      'ON_REVIEW_TIMEOUT',
+    ),
   )
 /** The guard never refuses a person, so a review it does not answer in time (it is slow, or stopped) lets the command through instead of refusing it. */
 export function guardDef(dir: string, lenient: boolean): { settings: Record<string, unknown> } {
