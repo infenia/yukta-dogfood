@@ -36,7 +36,7 @@ import {
   tryJson,
   writeFileSync,
 } from './base.ts'
-import { executable, http, keyHeader, newestBuildCli, pgPassword, serverEnv, serverProperties } from './client.ts'
+import { executable, http, keyHeader, newestBuildCli, pgPassword, serverEnv, serverProperties, yukta } from './client.ts'
 import { buildDir, pgEnsure, store } from './pg.ts'
 
 // ---- the dev server: built from origin/main, one per machine, on $DEV_PORT
@@ -47,7 +47,7 @@ export async function healthy(url = DEV_URL): Promise<boolean> {
 export const RUNNING = /RUNNING|PENDING|QUEUED|PAUSED/
 /** The executions of the dev server (any session). */
 export async function executions(): Promise<Json[] | null> {
-  const r = await http('GET', `${DEV_URL}/api/executions?limit=1000`, { headers: keyHeader(), timeoutMs: 5000 })
+  const r = await yukta('GET', DEV_URL, '/api/executions?limit=1000', { headers: keyHeader(), timeoutMs: 5000 })
   const j = tryJson(r.body)
   if (r.code !== 200 || j === undefined) return null
   return Array.isArray(j) ? j : (j.data ?? null)
@@ -61,7 +61,7 @@ export async function busy(): Promise<number> {
   if (!ex) return 1
   const old = ex.filter((e) => e.workflowId === 'pickup' && RUNNING.test(e.status ?? ''))
   for (const e of old)
-    await http('POST', `${DEV_URL}/api/executions/${e.executionId}/stop?tree=true`, { headers: keyHeader(), timeoutMs: 5000 })
+    await yukta('POST', DEV_URL, `/api/executions/${e.executionId}/stop?tree=true`, { headers: keyHeader(), timeoutMs: 5000 })
   if (old.length) console.error(`stopped the retired pickup schedule (${old.length} execution${old.length > 1 ? 's' : ''})`)
   rmSync(join(DEV_HOME, 'pickup.exec'), { force: true })
   return ex.filter((e) => e.workflowId !== 'pickup' && RUNNING.test(e.status ?? '')).length

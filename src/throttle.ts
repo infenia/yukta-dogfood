@@ -4,7 +4,7 @@
 // It uses the run controls of the server (pause|resume ?tree=true), so every workflow of the session is covered, now and later, with nothing wired into a workflow.
 // A paused run keeps the node it is in (a Gradle task finishes); only the next node waits. A run somebody else paused is never resumed here.
 import { freemem, loadavg, availableParallelism, totalmem } from 'node:os'
-import { DEV_HOME, DEV_URL, checkSession, http, join, mkdirp, readFileSync, rmSync, sleep, text, tryJson, writeFileSync } from './lib.ts'
+import { DEV_HOME, DEV_URL, checkSession, join, mkdirp, readFileSync, rmSync, sleep, text, tryJson, writeFileSync, yukta } from './lib.ts'
 import {
   type Agent,
   agent,
@@ -88,7 +88,7 @@ export async function release(mine: Set<string>, io: Io): Promise<void> {
 
 const headers = (): Record<string, string> => (process.env.YUKTA_TOKEN ? { 'X-API-Key': process.env.YUKTA_TOKEN } : {})
 export const get = async (path: string): Promise<any> => {
-  const r = await http('GET', `${process.env.YUKTA_SERVER_URL ?? DEV_URL}${path}`, { headers: headers(), timeoutMs: 15000 })
+  const r = await yukta('GET', process.env.YUKTA_SERVER_URL ?? DEV_URL, path, { headers: headers(), timeoutMs: 15000 })
   if (r.code === 0) throw new Error('the server is not reachable') // the loop ends with the server (the next yk run starts it again)
   const j = r.code === 200 ? tryJson(r.body) : null
   return j && typeof j === 'object' && 'data' in j ? j.data : j

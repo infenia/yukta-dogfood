@@ -37,7 +37,7 @@ export function files(name: string): Record<string, string> {
 }
 
 dependencies {
-    api(project(":plugin-api"))
+    api(project(":plugin-spi"))
     implementation(libs.spring.boot.starter.webflux)
 }
 `,
@@ -100,8 +100,7 @@ public final class ${n.cls}EngineFactory implements SupervisorEngineFactory {
 `,
     [`${main}/${n.cls}EngineConfiguration.java`]: `${HEADER}package ${n.pkg};
 
-import com.infenia.yukta.plugin.control.SupervisorFactory;
-import com.infenia.yukta.plugin.control.engine.EngineSupervisorFactory;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -110,13 +109,13 @@ import org.springframework.context.annotation.Configuration;
 public class ${n.cls}EngineConfiguration {
 
   /**
-   * The supervisor type ${n.type}.
+   * The ${n.type} engine.
    *
    * @return the factory the server lists in the engine catalog
    */
   @Bean
-  public SupervisorFactory ${n.cls[0]!.toLowerCase()}${n.cls.slice(1)}SupervisorFactory() {
-    return new EngineSupervisorFactory(new ${n.cls}EngineFactory());
+  public SupervisorEngineFactory ${n.cls[0]!.toLowerCase()}${n.cls.slice(1)}EngineFactory() {
+    return new ${n.cls}EngineFactory();
   }
 }
 `,
@@ -199,7 +198,7 @@ export function cmdNew(args: string[], root: string): number {
     const out = scaffold(root, args[1])
     console.log(out.map((p) => `wrote ${p}`).join('\n'))
     console.log(
-      `\nNext: write the decision in ${names(args[1]).cls}EngineFactory.create, run\n  yk gradle :plugins:supervisors:${names(args[1]).module}:test\nand add the bean (${names(args[1]).cls[0]!.toLowerCase()}${names(args[1]).cls.slice(1)}SupervisorFactory) to boot/src/test/resources/expected-beans.txt.`,
+      `\nNext: write the decision in ${names(args[1]).cls}EngineFactory.create, run\n  yk gradle :plugins:supervisors:${names(args[1]).module}:test\nand add the bean (${names(args[1]).cls[0]!.toLowerCase()}${names(args[1]).cls.slice(1)}EngineFactory) to boot/src/test/resources/expected-beans.txt.`,
     )
     return 0
   } catch (e) {

@@ -111,6 +111,8 @@
     "mcp": "java",
     "messaging": "java",
     "plugin-api": "java",
+    "plugin-spi": "java",
+    "plugin-support": "java",
     "plugins": "java",
     "processors": "java",
     "triggers": "java",

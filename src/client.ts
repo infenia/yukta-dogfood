@@ -246,4 +246,52 @@ export async function http(
     return { code: 0, body: String((e as Error).message) }
   }
 }
+/** Servers (base URLs) that answered /api/v1/meta. */
+const v1 = new Set<string>()
+/** The /api/v1 form of a request with a path of the older API: no verb or flag paths for the step mode and skip. */
+export function toV1(method: string, path: string): [method: string, path: string] {
+  const node = /^\/api(\/executions\/[^/]+\/nodes\/[^/]+)\/(step\/enable|step\/disable|step|skip\?skip=true|skip\?skip=false)$/.exec(path)
+  if (!node) return [method, path.replace(/^\/api\//, '/api/v1/')]
+  const [m, p] = {
+    'step/enable': ['PUT', 'step-mode'],
+    'step/disable': ['DELETE', 'step-mode'],
+    step: ['POST', 'steps'],
+    'skip?skip=true': ['PUT', 'skip'],
+    'skip?skip=false': ['DELETE', 'skip'],
+  }[node[2]!] as [string, string]
+  return [m, `/api/v1${node[1]}/${p}`]
+}
+const OLD_STATUS: Record<string, string> = { SUCCEEDED: 'SUCCESS', FAILED: 'FAILURE' }
+/** A run, its tasks, or a list of runs with the status names yk reads and records (a later server says SUCCEEDED and FAILED). Outcomes keep their own names. */
+export function oldStatuses(v: Json): Json {
+  if (Array.isArray(v)) return v.map(oldStatuses)
+  if (!v || typeof v !== 'object') return v
+  return {
+    ...v,
+    ...(typeof v.status === 'string' ? { status: OLD_STATUS[v.status] ?? v.status } : {}),
+    ...(Array.isArray(v.tasks) ? { tasks: v.tasks.map(oldStatuses) } : {}),
+  }
+}
+/** The body of a v1 answer as the older API wrote it: {data} with a plain list for a page, {message} for a problem. */
+function oldBody(code: number, body: string): string {
+  const j = tryJson(body)
+  if (!j || typeof j !== 'object') return body
+  if (code >= 400) return JSON.stringify({ ...j, message: j.message ?? j.detail ?? j.title })
+  const d = 'data' in j ? j.data : j
+  return JSON.stringify({ data: oldStatuses(Array.isArray(d?.items) ? d.items : d) })
+}
+/** A call to a Yukta server of either API. Paths are those of the older one; a 404 or 405 (nothing was done) asks for /api/v1/meta, and a server that has it gets v1 from then on. */
+export async function yukta(method: string, base: string, path: string, o: Parameters<typeof http>[2] = {}): ReturnType<typeof http> {
+  if (!v1.has(base)) {
+    const r = await http(method, base + path, o)
+    if (r.code !== 404 && r.code !== 405) return r
+    const meta = await http('GET', `${base}/api/v1/meta`, { headers: o.headers, timeoutMs: o.timeoutMs })
+    const j = meta.code === 200 ? tryJson(meta.body) : null
+    if (!(j?.data ?? j)?.apiVersion) return r
+    v1.add(base)
+  }
+  const [m, p] = toV1(method, path)
+  const r = await http(m, base + p, o)
+  return { ...r, body: oldBody(r.code, r.body) }
+}
 export const keyHeader = (): Record<string, string> => ({ 'X-API-Key': devKey() })
